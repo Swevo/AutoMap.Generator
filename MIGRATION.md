@@ -332,14 +332,15 @@ public OrderDto GetDto(Order order) => order.ToOrderDto();
 
 ---
 
-## What AutoMap.Generator doesn't support
+## Migration gaps and differences
 
 Be aware of these before migrating:
 
 | Feature | Notes |
 |---|---|
-| `IQueryable` projection (`ProjectTo<T>`) | **Supported** since v1.12.0 via `GenerateProjection = true` on `[Map]`/`[MapFrom]`, which emits a static `Expression<Func<TSource,TDest>>` plus a `ProjectToXxx()` `IQueryable` extension method. Not generated (AM008 warning) when the mapping requires `?.` or a `switch` expression, since expression trees don't support either. |
-| `BeforeMap` / `AfterMap` hooks | Use a wrapper method or a custom service layer. |
+| `IQueryable` projection (`ProjectTo<T>`) | Enable `GenerateProjection = true` on `[Map]` or `[MapFrom]`, then replace `ProjectTo<OrderDto>()` with `ProjectToOrderDto()`. The generator emits an expression and an `IQueryable` extension. Unsupported mappings (including nested/collection mappings or mappings that require `?.` or `switch`) report AM008 and only emit the regular object mapper. Use a manual `.Select()` when needed, and check that your query provider translates the expression. |
+| `AfterMap` hooks | Implement `static partial void OnToOrderDto(Order src, OrderDto result)` in `namespace AutoMap`, in the `public static partial class AutoMapExtensions`. The generated `ToOrderDto()` calls it after constructing the result; `ProjectToOrderDto()` does not run it. See [partial method hooks](README.md#partial-method-hooks--onmethodname). |
+| `BeforeMap` hooks | There is no generated pre-mapping hook. Use a wrapper or service to run logic before mapping. |
 | Polymorphic / `Include<Derived>()` | No equivalent. Map each subtype individually. |
 | Runtime conditional mapping | `[MapWhen]` covers compile-time conditions. For runtime logic, use `[MapWith("condition ? expr : expr2")]`. |
 | Open generics mapping | Not supported. |

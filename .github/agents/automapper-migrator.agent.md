@@ -18,7 +18,8 @@ You are an expert migration agent for converting .NET codebases from AutoMapper 
 | `.ForMember(d => d.X, o => o.MapFrom(s => s.Y))` | `[MapProperty("Y")]` on `OrderDto.X` |
 | `.ForMember(d => d.X, o => o.MapFrom(s => s.Y.ToString("C2")))` | `[MapWith("src.Y.ToString(\"C2\")")]` on `OrderDto.X` |
 | `.ReverseMap()` | `Reverse = true` on `[Map]` |
-| `.AfterMap((src, dest) => ...)` | `static partial void OnToOrderDto(Order src, OrderDto dest)` in `partial class AutoMapExtensions` |
+| `.AfterMap((src, dest) => ...)` | Implement `static partial void OnToOrderDto(Order src, OrderDto dest)` in `AutoMap.AutoMapExtensions` (`public static partial class`). Runs for the object mapper, not the query projection. |
+| `.ProjectTo<OrderDto>()` | Set `GenerateProjection = true` on `[Map]` or `[MapFrom]` and call `.ProjectToOrderDto()`. Check provider translation; if AM008 prevents projection, use a manual `.Select()`. |
 | `[MapIgnore]` is just `[MapIgnore]` — attribute on DTO property | Same |
 | `mapper.Map<OrderDto>(order)` | `order.ToOrderDto()` |
 | `mapper.Map(order, dto)` | Refactor to `order.ToOrderDto()` |
@@ -37,8 +38,8 @@ If a DTO already has a marker interface you want to preserve, implement `IMapFro
 - **Runtime dynamic mapping** (`mapper.Map(someObject, unknownType)`) — cannot convert; document and leave a TODO
 - **Open generic mapping** (`CreateMap(typeof(Entity<>), typeof(Dto<>))`) — not supported; leave a TODO
 - **Custom `ITypeConverter`** — translate to `[MapWith("...")]` where possible, otherwise partial method hook
-- **`ProjectTo<T>()` for EF Core IQueryable** — not supported; leave a TODO and suggest manual `.Select()`
-- **`ConstructUsing(() => ...)` with factory logic** — use `[MapConstructor]` for simple cases, partial hook for complex ones
+- **`BeforeMap`** — no generated hook; run pre-mapping logic in a wrapper or service.
+- **`ConstructUsing(() => ...)` with factory logic** — use `[MapConstructor]` for simple cases or a wrapper for custom construction. The post-map hook cannot replace the constructed destination.
 - **Conditional `MapFrom` (`Condition(src => src.Flag)`)** — translate to `[MapWhen("src.Flag")]`
 
 ## Migration process
